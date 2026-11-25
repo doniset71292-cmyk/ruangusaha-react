@@ -1,0 +1,5 @@
+.login-logo{ width:100%; max-width:320px; display:block; margin:16px auto; border-radius:16px; }
+.header-wrap{ display:flex; align-items:center; gap:10px; justify-content:center; padding:6px 0; }
+.header-logo{ width:150px; border-radius:8px; }
+h2{ font-size:20px; color:#0A2540; }
+.sub{ color:#666; font-size:13px; }
