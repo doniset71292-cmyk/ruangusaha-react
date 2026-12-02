@@ -13,5 +13,9 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+  'import-x/order': 'off',
+  'import/order': 'off',
+}
   },
 ]);

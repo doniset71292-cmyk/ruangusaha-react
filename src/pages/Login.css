@@ -1,5 +1,7 @@
 .login-logo{ width:100%; max-width:320px; display:block; margin:16px auto; border-radius:16px; }
-.header-wrap{ display:flex; align-items:center; gap:10px; justify-content:center; padding:6px 0; }
-.header-logo{ width:150px; border-radius:8px; }
+.header-wrap{ display:flex; align-items:center; gap:12px; justify-content:center; padding:6px 0; }
+.header-logo{ width:56px; height:56px; flex:none; border-radius:50%; object-fit:cover; background:#fff; clip-path:circle(50%); }
+.login-brand-name{ font-size:10px; font-weight:800; color:#0A2540; }
+.login-brand-url{ font-size:12px; font-weight:700; color:#0A9A4A; }
 h2{ font-size:20px; color:#0A2540; }
 .sub{ color:#666; font-size:13px; }

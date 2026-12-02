@@ -1,45 +1,147 @@
-import { IonContent, IonInput, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonItem } from '@ionic/react';
-import { useState, useContext } from 'react';
-import { useHistory } from 'react-router-dom';
-import { DataContext } from '../App';
+import React, { useContext, useState } from 'react';
+import { IonButton, IonContent, IonInput, IonPage } from '@ionic/react';
+import { useNavigate } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
+import { DataContext } from '../context/DataContext';
 import './Login.css';
 
-export default function Login() {
+function Login(): React.JSX.Element {
+  const navigate = useNavigate();
   const { data, setData } = useContext(DataContext);
-  const [hp, setHp] = useState('08123456789');
-  const [pw, setPw] = useState('123456');
-  const [msg, setMsg] = useState('');
-  const [locked, setLocked] = useState(false);
-  const history = useHistory();
+  const [namaToko, setNamaToko] = useState('');
+  const [phone, setPhone] = useState('');
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState('');
 
-  const login = () => {
-    if (hp === '08123456789' && pw === '123456') {
-      if (!data.isAktif) { setLocked(true); setMsg('Akun kamu terkunci. Perpanjang dulu ya!'); return; }
-      history.push('/home');
-    } else setMsg('HP / Password salah');
+  const handleLogin = async (event: React.FormEvent): Promise<void> => {
+    event.preventDefault();
+    setError('');
+
+    if (!phone || !pin) {
+      setError('Isi nomor HP dan PIN terlebih dahulu.');
+      return;
+    }
+
+    const { data: userLama, error: findError } = await supabase
+      .from('users')
+      .select('*')
+      .eq('phone', phone)
+      .maybeSingle();
+
+    if (findError) {
+      if (findError.code === '42501') {
+        setError('Akses tabel users ditolak Supabase. Aktifkan izin SELECT/INSERT untuk role anon atau terapkan kebijakan RLS yang benar.');
+      } else {
+        setError(`Tidak dapat menghubungi server: ${findError.message}`);
+      }
+      return;
+    }
+
+    if (userLama) {
+      if (userLama.pin !== pin) {
+        setError('PIN salah.');
+        return;
+      }
+
+      const sekarang = new Date();
+      const jatuhTempo = new Date(userLama.trial_end_at);
+
+      if (!userLama.is_aktif) {
+        setError('Akun kamu DINONAKTIFKAN admin. Hubungi admin untuk bayar Rp 30.000.');
+        return;
+      }
+
+      if (sekarang > jatuhTempo && !userLama.is_bayar) {
+        setError('Masa gratis 30 hari kamu HABIS! Bayar Rp 30.000 untuk lanjut.');
+        return;
+      }
+
+      setData({ ...data, namaToko: userLama.nama_toko, isAktif: true });
+      navigate('/home');
+      return;
+    }
+
+    if (!namaToko) {
+      setError('Nama toko wajib diisi untuk akun baru.');
+      return;
+    }
+
+    const trialEndAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    const { data: userBaru, error: insertError } = await supabase
+      .from('users')
+      .insert([{
+        nama_toko: namaToko,
+        phone,
+        pin,
+        first_login_at: new Date().toISOString(),
+        trial_end_at: trialEndAt,
+        is_aktif: true,
+        is_bayar: false,
+      }])
+      .select()
+      .single();
+
+    if (insertError || !userBaru) {
+      setError('Pendaftaran gagal. Periksa koneksi atau data yang dimasukkan.');
+      return;
+    }
+
+    setData({ ...data, namaToko: userBaru.nama_toko, isAktif: true });
+    alert(`Selamat datang ${namaToko}! Masa gratis 30 hari kamu dimulai hari ini sampai ${new Date(userBaru.trial_end_at).toLocaleDateString('id-ID')}`);
+    navigate('/home');
   };
 
   return (
-    <IonContent className="ion-padding">
-      <img src="assets/logo.png" className="login-logo" alt="RuangUsaha" />
-      <h2>Selamat Datang Kembali 👋</h2>
-      <p className="sub">Masuk ke akun usahamu</p>
+    <IonPage>
+      <IonContent>
+        <form onSubmit={handleLogin} style={{ maxWidth: '420px', margin: '0 auto', padding: '24px 18px' }}>
+          <div className="header-wrap">
+            <img className="header-logo" src="/assets/logo.png" alt="RuangUsaha" />
+            <div className="login-brand-copy">
+              <div className="login-brand-name">RUANG KARYA DIGITAL INDONESIA</div>
+              <div className="login-brand-url">ruangusahamikro.com</div>
+            </div>
+          </div>
+          <p className="sub" style={{ textAlign: 'center' }}>Gunakan nomor HP dan PIN untuk masuk.</p>
 
-      <IonItem><IonInput label="Nomor HP / Email" labelPlacement="floating" value={hp} onIonChange={e => setHp(e.detail.value!)} /></IonItem>
-      <IonItem style={{ marginTop: 12 }}><IonInput label="Password" labelPlacement="floating" type="password" value={pw} onIonChange={e => setPw(e.detail.value!)} /></IonItem>
+          <IonInput
+            label="Nama Toko (akun baru)"
+            labelPlacement="stacked"
+            value={namaToko}
+            onIonInput={(event) => setNamaToko(event.detail.value || '')}
+            placeholder="Contoh: Boba Bekasi"
+            style={{ marginBottom: '10px', border: '1px solid #ddd', borderRadius: '10px', padding: '0 10px' }}
+          />
+          <IonInput
+            label="Nomor HP"
+            labelPlacement="stacked"
+            type="tel"
+            value={phone}
+            onIonInput={(event) => setPhone(event.detail.value || '')}
+            placeholder="0812..."
+            style={{ marginBottom: '10px', border: '1px solid #ddd', borderRadius: '10px', padding: '0 10px' }}
+          />
+          <IonInput
+            label="PIN"
+            labelPlacement="stacked"
+            type="password"
+            value={pin}
+            onIonInput={(event) => setPin(event.detail.value || '')}
+            placeholder="Masukkan PIN"
+            style={{ marginBottom: '10px', border: '1px solid #ddd', borderRadius: '10px', padding: '0 10px' }}
+          />
 
-      <IonButton expand="block" color="warning" onClick={login} style={{ marginTop: 16 }}>Masuk →</IonButton>
-      {locked && (
-        <IonCard color="danger">
-          <IonCardHeader><IonCardTitle>🔒 Masa aktif berakhir 25 Des 2026</IonCardTitle></IonCardHeader>
-          <IonCardContent>
-            Perpanjang Rp 49.000/bulan untuk buka akses kasir.
-            <IonButton expand="block" color="success" onClick={() => { setData({ ...data, isAktif: true }); setLocked(false); alert('Berhasil! Aktif 30 hari lagi'); history.push('/home'); }}>Perpanjang - Rp 49.000</IonButton>
-          </IonCardContent>
-        </IonCard>
-      )}
-      {msg && <p style={{ color: '#E11D48', textAlign: 'center' }}>{msg}</p>}
-      <p style={{ textAlign: 'center', fontSize: 11, color: '#999', marginTop: 20 }}>PT Ruang Karya Digital Indonesia</p>
-    </IonContent>
+          {error && (
+            <p role="alert" style={{ color: '#c62828', fontSize: '13px', textAlign: 'center' }}>{error}</p>
+          )}
+
+          <IonButton expand="block" type="submit" style={{ '--background': '#FF7A00', marginTop: '8px' }}>
+            Masuk
+          </IonButton>
+        </form>
+      </IonContent>
+    </IonPage>
   );
 }
+
+export default Login;

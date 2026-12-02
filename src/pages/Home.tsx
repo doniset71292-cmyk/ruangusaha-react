@@ -1,37 +1,107 @@
-import { IonContent, IonHeader, IonToolbar, IonButton, IonCard, IonCardHeader, IonCardSubtitle, IonCardTitle, IonBadge, IonGrid, IonRow, IonCol } from '@ionic/react';
-import { useContext } from 'react';
-import { useHistory } from 'react-router-dom';
-import { DataContext } from '../App';
-import './Home.css';
+import React, { useContext, useState } from 'react';
+import { IonPage, IonContent, IonButton } from '@ionic/react';
+import { useNavigate } from 'react-router-dom';
+import { DataContext } from '../context/DataContext';
+import './HomeMenu.css';
 
-export default function Home() {
+function tanggalKey(tanggal: Date): string {
+  const tahun = tanggal.getFullYear();
+  const bulan = String(tanggal.getMonth() + 1).padStart(2, '0');
+  const hari = String(tanggal.getDate()).padStart(2, '0');
+  return `${tahun}-${bulan}-${hari}`;
+}
+
+function Home(): React.JSX.Element {
+  const navigate = useNavigate();
   const { data } = useContext(DataContext);
-  const history = useHistory();
+  const [logoError, setLogoError] = useState(false);
+  const hariIni = tanggalKey(new Date());
+  const penjualanHariIni = (data.riwayatPenjualan || []).filter(
+    (item: { tanggal: string }) => tanggalKey(new Date(item.tanggal)) === hariIni,
+  );
+  const pengeluaranHariIni = (data.riwayatPengeluaran || [])
+    .filter((item: { tanggal: string }) => tanggalKey(new Date(item.tanggal)) === hariIni)
+    .reduce((total: number, item: { jumlah: number }) => total + item.jumlah, 0);
+  const omsetHariIni = penjualanHariIni.reduce((total: number, item: { omset: number }) => total + item.omset, 0);
+  const labaHariIni = penjualanHariIni.reduce((total: number, item: { labaBersih: number }) => total + item.labaBersih, 0) - pengeluaranHariIni;
+  const stokMenipis = data.produk.filter((produk: { stok: number }) => produk.stok < 10).length;
+
+  const menus = [
+    { label: 'Stok Bahan', icon: '📦', color: '#0A9A4A', path: '/stok' },
+    { label: 'Menu/Produk', icon: '🥤', color: '#0A2540', path: '/kasir' },
+    { label: 'Laporan', icon: '📊', color: '#DCEEFF', path: '/laporan' },
+    { label: 'Pengeluaran', icon: '🧾', color: '#FF7A00', path: '/pengeluaran' },
+  ];
+
   return (
-    <>
-      <IonHeader>
-        <IonToolbar>
-          <div className="header-wrap">
-            <img src="assets/logo.png" className="header-logo" />
-            <IonBadge color="success">● Aktif s/d 25 Des 2026</IonBadge>
+    <IonPage>
+      <IonContent style={{ '--background': '#ffffff' } as React.CSSProperties}>
+        <div style={{ padding: '20px 18px', maxWidth: '420px', margin: '0 auto' }}>
+
+          {/* HEADER */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {!logoError ? (
+                <img src="/assets/logo.png" alt="RuangUsaha" onError={() => setLogoError(true)} style={{ width: '56px', height: '56px', borderRadius: '50%', objectFit: 'cover', background: '#fff', clipPath: 'circle(50%)' }} />
+              ) : (
+                <div style={{ width: '56px', height: '56px', background: '#FF7A00', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '22px' }}>🏪</div>
+              )}
+              <div>
+                <div style={{ fontSize: '10px', fontWeight: '800', color: '#0A2540' }}>RUANG KARYA DIGITAL INDONESIA</div>
+                <div style={{ fontSize: '12px', fontWeight: '700', color: '#0A9A4A' }}>ruangusahamikro.com</div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+              <span style={{ fontSize: '22px' }}>🔔</span>
+              <div style={{ width: '32px', height: '32px', background: '#FFD6B0', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px' }}>👤</div>
+            </div>
           </div>
-        </IonToolbar>
-      </IonHeader>
-      <IonContent className="ion-padding">
-        <h2>Halo, Boba Boba Bekasi 👋</h2>
-        <p className="sub">Kamis, 26 Okt 2024 • Toko Boba Boba Bekasi</p>
-        <IonGrid><IonRow>
-          <IonCol><IonCard><IonCardHeader><IonCardSubtitle>🟠 Omset Hari Ini</IonCardSubtitle><IonCardTitle>Rp {data.omset.toLocaleString('id-ID')}</IonCardTitle><p style={{ color: '#00A651' }}>▲ 12% dari kemarin</p></IonCardHeader></IonCard></IonCol>
-          <IonCol><IonCard><IonCardHeader><IonCardSubtitle>🟢 Untung Bersih</IonCardSubtitle><IonCardTitle style={{ color: '#00A651' }}>Rp {data.untung.toLocaleString('id-ID')}</IonCardTitle></IonCardHeader></IonCard></IonCol>
-        </IonRow></IonGrid>
-        <IonCard color="danger"><IonCardHeader><IonCardTitle>🔴 Stok Menipis - 3 Item</IonCardTitle><IonCardSubtitle>Gula 2kg, Boba 1kg, Cup 20pcs</IonCardSubtitle></IonCardHeader></IonCard>
-        <IonGrid><IonRow>
-          <IonCol><IonButton expand="block" fill="outline" onClick={() => history.push('/kasir')}>🧾<br />Kasir</IonButton></IonCol>
-          <IonCol><IonButton expand="block" fill="outline" onClick={() => history.push('/stok')}>📦<br />Stok</IonButton></IonCol>
-          <IonCol><IonButton expand="block" fill="outline">🍹<br />Menu</IonButton></IonCol>
-        </IonRow></IonGrid>
-        <IonButton expand="block" color="warning" onClick={() => history.push('/kasir')}>Kasir Sekarang →</IonButton>
+
+          <h1 style={{ fontSize: '28px', fontWeight: '800', color: '#0A2540', margin: '22px 0 16px', lineHeight: '1.1' }}>Halo, {data?.namaToko || 'Toko Anda'}!</h1>
+
+          {/* 3 KARTU ATAS */}
+          <div className="home-summary-grid">
+            <div className="home-summary-card home-summary-orange">
+              <div className="home-summary-icon">📈</div>
+              <div className="home-summary-label">Omset Hari Ini</div>
+              <div className="home-summary-value">Rp {omsetHariIni.toLocaleString('id-ID')}</div>
+            </div>
+            <div className="home-summary-card home-summary-green">
+              <div className="home-summary-icon">🏦</div>
+              <div className="home-summary-label">Laba Bersih</div>
+              <div className="home-summary-value">Rp {labaHariIni.toLocaleString('id-ID')}</div>
+            </div>
+            <div className="home-summary-card home-summary-stock">
+              <div className="home-summary-icon">⚠️</div>
+              <div className="home-summary-label">Stok Menipis</div>
+              <div className="home-summary-value">{stokMenipis} Item</div>
+            </div>
+          </div>
+
+          <h2 style={{ textAlign: 'center', fontSize: '19px', fontWeight: '800', color: '#0A2540', margin: '22px 0 14px' }}>Menu Utama</h2>
+
+          {/* GRID MENU UTAMA */}
+          <div className="home-menu-grid">
+            {menus.map((m, i) => (
+              <div key={i} className={`home-menu-tile home-menu-tile-${i + 1}`} onClick={() => navigate(m.path)} role="button" tabIndex={0} onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') navigate(m.path);
+              }}>
+                <div className="home-menu-icon">{m.icon}</div>
+                <div className="home-menu-label">{m.label}</div>
+                <div className="home-menu-arrow">›</div>
+              </div>
+            ))}
+          </div>
+
+          {/* TOMBOL KASIR GEDE DI BAWAH */}
+          <IonButton expand="block" type="button" onClick={() => navigate('/kasir')} style={{ '--background': '#0A2540', '--border-radius': '14px', height: '52px', fontSize: '18px', fontWeight: '800', marginTop: '18px', textTransform: 'none' }}>
+            🧑‍🍳 &nbsp;Kasir
+          </IonButton>
+
+          <p onClick={() => navigate('/login', { replace: true })} style={{ textAlign: 'center', fontSize: '12px', color: '#999', marginTop: '12px', cursor: 'pointer' }}>Keluar / Ganti Akun</p>
+        </div>
       </IonContent>
-    </>
+    </IonPage>
   );
 }
+export default Home;
