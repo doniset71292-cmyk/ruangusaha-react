@@ -15,6 +15,7 @@ function Home(): React.JSX.Element {
   const navigate = useNavigate();
   const { data } = useContext(DataContext);
   const [logoError, setLogoError] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const hariIni = tanggalKey(new Date());
   const penjualanHariIni = (data.riwayatPenjualan || []).filter(
     (item: { tanggal: string }) => tanggalKey(new Date(item.tanggal)) === hariIni,
@@ -27,8 +28,8 @@ function Home(): React.JSX.Element {
   const stokMenipis = data.produk.filter((produk: { stok: number }) => produk.stok < 10).length;
 
   const menus = [
-    { label: 'Stok Bahan', icon: '📦', color: '#0A9A4A', path: '/stok' },
     { label: 'Menu/Produk', icon: '🥤', color: '#0A2540', path: '/kasir' },
+    { label: 'Stok Bahan', icon: '📦', color: '#0A9A4A', path: '/stok' },
     { label: 'Laporan', icon: '📊', color: '#DCEEFF', path: '/laporan' },
     { label: 'Pengeluaran', icon: '🧾', color: '#FF7A00', path: '/pengeluaran' },
   ];
@@ -53,7 +54,42 @@ function Home(): React.JSX.Element {
             </div>
             <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
               <span style={{ fontSize: '22px' }}>🔔</span>
-              <div style={{ width: '32px', height: '32px', background: '#FFD6B0', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px' }}>👤</div>
+              <div
+                className="home-profile-menu"
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget as Node)) {
+                    setProfileMenuOpen(false);
+                  }
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    setProfileMenuOpen(false);
+                  }
+                }}
+              >
+                <button
+                  type="button"
+                  className="home-profile-trigger"
+                  aria-label="Buka menu akun"
+                  aria-expanded={profileMenuOpen}
+                  aria-controls="home-profile-dropdown"
+                  onClick={() => setProfileMenuOpen((isOpen) => !isOpen)}
+                >
+                  👤
+                </button>
+                <div
+                  className="home-profile-dropdown"
+                  id="home-profile-dropdown"
+                  hidden={!profileMenuOpen}
+                >
+                  <button
+                    type="button"
+                    onClick={() => navigate('/login', { replace: true })}
+                  >
+                    Keluar / Ganti Akun
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -98,7 +134,6 @@ function Home(): React.JSX.Element {
             🧑‍🍳 &nbsp;Kasir
           </IonButton>
 
-          <p onClick={() => navigate('/login', { replace: true })} style={{ textAlign: 'center', fontSize: '12px', color: '#999', marginTop: '12px', cursor: 'pointer' }}>Keluar / Ganti Akun</p>
         </div>
       </IonContent>
     </IonPage>
