@@ -160,6 +160,11 @@
   .home-menu-label { font-size: 10px; }
 }
 
+@media (max-width: 480px) {
+  .home-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-summary-card:first-child { grid-column: 1 / -1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-summary-card,
   .home-menu-tile { transition: none; }
